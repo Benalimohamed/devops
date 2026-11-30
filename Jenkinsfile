@@ -50,12 +50,14 @@ pipeline {
                     docker network create student-net 2>/dev/null || true
                     if ! docker ps -a --format '{{.Names}}' | grep -q '^mysql-student$'; then
                         docker run -d --name mysql-student --network student-net -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0
-                        sleep 20
                     else
                         docker start mysql-student || true
                     fi
+                    until docker exec mysql-student mysqladmin ping -h localhost -uroot -proot --silent; do
+                        sleep 3
+                    done
                     docker rm -f studentmang-container 2>/dev/null || true
-                    docker run -d --name studentmang-container --network student-net -p 8085:8080 -e SPRING_DATASOURCE_URL=jdbc:mysql://mysql-student:3306/test_db -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root ${DOCKER_IMAGE}:latest
+                    docker run -d --name studentmang-container --network student-net --restart unless-stopped -p 8085:8080 -e SPRING_DATASOURCE_URL=jdbc:mysql://mysql-student:3306/test_db -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root ${DOCKER_IMAGE}:latest
                 '''
             }
         }
