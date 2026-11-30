@@ -43,5 +43,21 @@ pipeline {
                 }
             }
         }
+
+        stage('6 : Deploiement') {
+            steps {
+                sh '''
+                    docker network create student-net 2>/dev/null || true
+                    if ! docker ps -a --format '{{.Names}}' | grep -q '^mysql-student$'; then
+                        docker run -d --name mysql-student --network student-net -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0
+                        sleep 20
+                    else
+                        docker start mysql-student || true
+                    fi
+                    docker rm -f studentmang-container 2>/dev/null || true
+                    docker run -d --name studentmang-container --network student-net -p 8085:8080 -e SPRING_DATASOURCE_URL=jdbc:mysql://mysql-student:3306/test_db -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root ${DOCKER_IMAGE}:latest
+                '''
+            }
+        }
     }
 }
