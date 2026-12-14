@@ -19,23 +19,39 @@ pipeline {
 
         stage('2 : Build et Test') {
             steps {
-                sh 'mvn clean test-compile compile'
+                sh 'mvn clean test'
             }
         }
 
-        stage('3 : Package') {
+        stage('3 : SonarQube') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh 'mvn sonar:sonar'
+                }
+            }
+        }
+
+        stage('4 : Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('5 : Package') {
             steps {
                 sh 'mvn package -DskipTests'
             }
         }
 
-        stage('4 : Build Image Docker') {
+        stage('6 : Build Image Docker') {
             steps {
                 sh "docker build -t ${DOCKER_IMAGE}:latest ."
             }
         }
 
-        stage('5 : Push vers Docker Hub') {
+        stage('7 : Push vers Docker Hub') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
@@ -44,7 +60,7 @@ pipeline {
             }
         }
 
-        stage('6 : Deploiement') {
+        stage('8 : Deploiement') {
             steps {
                 sh '''
                     docker network create student-net 2>/dev/null || true
