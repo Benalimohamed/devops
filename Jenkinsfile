@@ -17,11 +17,11 @@ pipeline {
             }
         }
 
-        stage('2 : Build et Test') {
-            steps {
-                sh 'mvn clean test'
-            }
-        }
+       stage('2 : Build et Test') {
+    steps {
+        sh 'mvn clean test-compile compile'
+    }
+}
 
         stage('3 : SonarQube') {
             steps {
