@@ -5,28 +5,22 @@ pipeline {
         maven 'M2_HOME'
     }
 
+
     environment {
         DOCKER_IMAGE = "gambour1920/studentmang-app"
     }
 
     stages {
-        stage('1 : Recuperation du code') {
+        stage('2 : Build et Test') {
             steps {
-                git branch: 'back',
-                    url: 'https://github.com/Benalimohamed/devops.git'
+                sh 'mvn clean test-compile compile'
             }
         }
 
-       stage('2 : Build et Test') {
-    steps {
-        sh 'mvn clean test-compile compile'
-    }
-}
-
         stage('3 : SonarQube') {
             steps {
-                withSonarQubeEnv('mvn org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar') {
-                    sh 'mvn sonar:sonar'
+                withSonarQubeEnv('SonarQube') {
+                    sh 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar'
                 }
             }
         }
